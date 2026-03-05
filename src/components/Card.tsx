@@ -3,10 +3,11 @@ import type React from "react";
 interface CardProps {
   title?: string;
   elevation?: number;
+  style?: React.CSSProperties;
   children?: React.ReactNode;
 }
 
-export function Card({ title, elevation = 1, children }: CardProps) {
+export function Card({ title, elevation = 1, style, children }: CardProps) {
   const shadowMap: Record<number, string> = {
     0: "none",
     1: "0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08)",
@@ -22,6 +23,7 @@ export function Card({ title, elevation = 1, children }: CardProps) {
         padding: "16px",
         boxShadow: shadowMap[elevation] || shadowMap[1],
         marginBottom: "12px",
+        ...style,
       }}
     >
       {title && (

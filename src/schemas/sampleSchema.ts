@@ -2,7 +2,7 @@ import type { UISchema } from "../renderer/types";
 
 /**
  * Sample schema for testing the renderer.
- * Demonstrates: Header, Card with children, Button, Input, and an unknown type.
+ * Demonstrates: Header, Card with children, Button, Input, layout (flex/grid/stack), and an unknown type.
  */
 export const sampleSchema: UISchema = {
   project: {
@@ -38,6 +38,8 @@ export const sampleSchema: UISchema = {
   root: {
     type: "Card",
     props: { title: "Renderer Demo" },
+    // Stack layout: vertical column with 16px gap
+    layout: { type: "stack", gap: 16 },
     children: [
       {
         type: "Header",
@@ -49,6 +51,8 @@ export const sampleSchema: UISchema = {
       {
         type: "Card",
         props: { title: "User Form", elevation: 2 },
+        // Stack layout for form fields
+        layout: { type: "stack", gap: 12 },
         children: [
           {
             type: "Input",
@@ -63,12 +67,49 @@ export const sampleSchema: UISchema = {
             },
           },
           {
-            type: "Button",
-            props: { label: "Submit", variant: "filled" },
+            // Flex row for buttons side by side
+            type: "Card",
+            props: { elevation: 0 },
+            layout: { type: "flex", direction: "row", gap: 12, justify: "flex-end" },
+            children: [
+              {
+                type: "Button",
+                props: { label: "Cancel", variant: "outlined" },
+              },
+              {
+                type: "Button",
+                props: { label: "Submit", variant: "filled" },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: "Card",
+        props: { title: "Feature Grid", elevation: 1 },
+        // Grid layout: 3 columns with gap
+        layout: { type: "grid", columns: 3, gap: 16 },
+        children: [
+          {
+            type: "Card",
+            props: { title: "Feature 1", elevation: 2 },
+            children: [
+              { type: "Button", props: { label: "Learn More", variant: "text" } },
+            ],
           },
           {
-            type: "Button",
-            props: { label: "Cancel", variant: "outlined" },
+            type: "Card",
+            props: { title: "Feature 2", elevation: 2 },
+            children: [
+              { type: "Button", props: { label: "Learn More", variant: "text" } },
+            ],
+          },
+          {
+            type: "Card",
+            props: { title: "Feature 3", elevation: 2 },
+            children: [
+              { type: "Button", props: { label: "Learn More", variant: "text" } },
+            ],
           },
         ],
       },

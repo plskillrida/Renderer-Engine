@@ -3,10 +3,11 @@ import type React from "react";
 interface HeaderProps {
   title?: string;
   subtitle?: string;
+  style?: React.CSSProperties;
   children?: React.ReactNode;
 }
 
-export function Header({ title, subtitle, children }: HeaderProps) {
+export function Header({ title, subtitle, style, children }: HeaderProps) {
   return (
     <header
       style={{
@@ -14,6 +15,7 @@ export function Header({ title, subtitle, children }: HeaderProps) {
         backgroundColor: "#6200EE",
         color: "#FFFFFF",
         marginBottom: "16px",
+        ...style,
       }}
     >
       {title && (

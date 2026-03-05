@@ -6,6 +6,7 @@ interface InputProps {
   type?: string;
   disabled?: boolean;
   value?: string;
+  style?: React.CSSProperties;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -15,10 +16,11 @@ export function Input({
   type = "text",
   disabled = false,
   value,
+  style,
   onChange,
 }: InputProps) {
   return (
-    <div style={{ marginBottom: "12px" }}>
+    <div style={{ marginBottom: "12px", ...style }}>
       {label && (
         <label
           style={{

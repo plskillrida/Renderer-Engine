@@ -2,6 +2,7 @@
 // Takes a UISchema and renders the component tree
 
 import { getComponent } from "./registry";
+import { interpretLayout } from "./layout";
 import { applyState } from "./state";
 import type { SchemaNode, UISchema } from "./types";
 
@@ -40,12 +41,27 @@ function renderNode(node: SchemaNode, index: number = 0): React.ReactNode {
     );
   }
 
-  // 3. Render children recursively
+  // 3. Layout interpretation — convert layout schema → CSS styles
+  const layoutStyles = interpretLayout(node.layout);
+
+  // 4. Merge layout styles with any explicit styles on the node
+  const mergedStyles: React.CSSProperties = {
+    ...layoutStyles,
+    ...(node.styles as React.CSSProperties),
+  };
+
+  // 5. Render children recursively
   const children = node.children?.map((child, i) => renderNode(child, i));
 
-  // 4. Render the component with its props
+  // 6. Render the component with its props and merged styles
+  const hasStyles = Object.keys(mergedStyles).length > 0;
+
   return (
-    <Component key={index} {...(node.props || {})}>
+    <Component
+      key={index}
+      {...(node.props || {})}
+      {...(hasStyles ? { style: mergedStyles } : {})}
+    >
       {children}
     </Component>
   );

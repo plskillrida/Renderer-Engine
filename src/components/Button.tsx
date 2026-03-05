@@ -4,6 +4,7 @@ interface ButtonProps {
   label?: string;
   variant?: "filled" | "outlined" | "text";
   disabled?: boolean;
+  style?: React.CSSProperties;
   onClick?: () => void;
   children?: React.ReactNode;
 }
@@ -12,6 +13,7 @@ export function Button({
   label,
   variant = "filled",
   disabled = false,
+  style: externalStyle,
   onClick,
   children,
 }: ButtonProps) {
@@ -47,7 +49,7 @@ export function Button({
 
   return (
     <button
-      style={{ ...baseStyles, ...variantStyles[variant] }}
+      style={{ ...baseStyles, ...variantStyles[variant], ...externalStyle }}
       disabled={disabled}
       onClick={onClick}
     >

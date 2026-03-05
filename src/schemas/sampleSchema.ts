@@ -72,6 +72,15 @@ export const sampleSchema: UISchema = {
             },
           },
           {
+            // Disabled input — demonstrates disabled state
+            type: "Input",
+            props: {
+              label: "Role",
+              placeholder: "Admin (read-only)",
+            },
+            state: { disabled: true },
+          },
+          {
             // Flex row for buttons side by side — stacks on mobile
             type: "Card",
             props: { elevation: 0 },
@@ -107,6 +116,10 @@ export const sampleSchema: UISchema = {
             type: "Card",
             props: { title: "Feature 1", elevation: 2 },
             styles: { backgroundColor: "surface", boxShadow: "md" },
+            // Hover effect — card lifts on hover
+            state: {
+              hover: { boxShadow: "lg", backgroundColor: "#F3E8FF" },
+            },
             children: [
               { type: "Button", props: { label: "Learn More", variant: "text" } },
             ],
@@ -115,6 +128,9 @@ export const sampleSchema: UISchema = {
             type: "Card",
             props: { title: "Feature 2", elevation: 2 },
             styles: { backgroundColor: "surface", boxShadow: "md" },
+            state: {
+              hover: { boxShadow: "lg", backgroundColor: "#E8F5E9" },
+            },
             children: [
               { type: "Button", props: { label: "Learn More", variant: "text" } },
             ],
@@ -123,11 +139,20 @@ export const sampleSchema: UISchema = {
             type: "Card",
             props: { title: "Feature 3", elevation: 2 },
             styles: { backgroundColor: "surface", boxShadow: "md" },
+            state: {
+              hover: { boxShadow: "lg", backgroundColor: "#FFF3E0" },
+            },
             children: [
               { type: "Button", props: { label: "Learn More", variant: "text" } },
             ],
           },
         ],
+      },
+      {
+        // Hidden component — demonstrates visible: false
+        type: "Card",
+        props: { title: "Secret Card" },
+        state: { visible: false },
       },
       {
         type: "UnknownWidget",

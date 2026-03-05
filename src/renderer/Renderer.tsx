@@ -1,6 +1,8 @@
 // Renderer.tsx — Root renderer entry point
 // Takes a UISchema and renders the component tree
+// Phase 6: Full integration pipeline with error boundaries & memoization
 
+import { useState, useMemo, memo } from "react";
 import { getComponent } from "./registry";
 import { interpretLayout } from "./layout";
 import { resolveTokens } from "./tokens";
@@ -8,6 +10,8 @@ import { TokenProvider, useTokens } from "./tokens/TokenProvider";
 import { useBreakpoint } from "./responsive";
 import { resolveResponsive } from "./responsive";
 import { applyState } from "./state";
+import { NodeErrorBoundary } from "./ErrorBoundary";
+import type { StateResult } from "./state";
 import type { DesignTokens, SchemaNode, UISchema } from "./types";
 import type { Breakpoint } from "./responsive";
 
@@ -15,9 +19,24 @@ interface SchemaRendererProps {
   schema: UISchema;
 }
 
+// ─────────────────────────────────────────────────────────
+// Render Pipeline (per schema node)
+// ─────────────────────────────────────────────────────────
+//  1. State Handling        → check visible, disabled, loading
+//  2. Registry Lookup       → find the React component
+//  3. Responsive Resolver   → pick layout/styles/props for breakpoint
+//  4. Layout Interpreter    → convert layout rules → CSS
+//  5. Token Mapper          → resolve token names → real values
+//  6. Style Merge           → layout + tokens + responsive → final styles
+//  7. Props Merge           → node + responsive + state → final props
+//  8. Recursive Children    → render child nodes
+//  9. Error Boundary Wrap   → catch render errors per component
+// 10. Render                → <Component {...props} style={styles}>{children}</Component>
+// ─────────────────────────────────────────────────────────
+
 /**
- * Render a single schema node by looking up its type in the registry
- * and recursively rendering its children.
+ * Render a single schema node through the full pipeline,
+ * recursively rendering its children.
  */
 function renderNode(
   node: SchemaNode,
@@ -25,11 +44,13 @@ function renderNode(
   breakpoint: Breakpoint,
   index: number = 0
 ): React.ReactNode {
-  // 1. State handling — check if component should render
-  const { shouldRender } = applyState(node.state);
+  // ── Step 1: State Handling ──
+  const { shouldRender, stateProps, interactiveStyles } = applyState(
+    node.state
+  );
   if (!shouldRender) return null;
 
-  // 2. Registry lookup
+  // ── Step 2: Registry Lookup ──
   const Component = getComponent(node.type);
 
   if (!Component) {
@@ -51,14 +72,14 @@ function renderNode(
     );
   }
 
-  // 3. Responsive resolver — pick overrides for current breakpoint
+  // ── Step 3: Responsive Resolver ──
   const responsiveOverrides = resolveResponsive(node.responsive, breakpoint);
 
-  // 4. Layout interpretation — use responsive layout if available, else node's layout
+  // ── Step 4: Layout Interpretation ──
   const activeLayout = responsiveOverrides.layout || node.layout;
   const layoutStyles = interpretLayout(activeLayout);
 
-  // 5. Token resolution — merge responsive styles over node styles, then resolve tokens
+  // ── Step 5: Token Resolution ──
   const activeStyles = {
     ...node.styles,
     ...responsiveOverrides.styles,
@@ -68,54 +89,152 @@ function renderNode(
     tokens
   );
 
-  // 6. Merge layout styles with resolved token styles
+  // ── Step 6: Style Merge ──
   const mergedStyles: React.CSSProperties = {
     ...layoutStyles,
     ...(resolvedStyles as React.CSSProperties),
   };
 
-  // 7. Merge responsive props over node props
+  // ── Step 7: Props Merge ──
   const activeProps = {
     ...(node.props || {}),
     ...responsiveOverrides.props,
+    ...stateProps,
   };
 
-  // 8. Render children recursively
+  // ── Step 8: Recursive Children ──
   const children = node.children?.map((child, i) =>
     renderNode(child, tokens, breakpoint, i)
   );
 
-  // 9. Render the component with its props and merged styles
+  // ── Step 9 & 10: Error Boundary + Render ──
   const hasStyles = Object.keys(mergedStyles).length > 0;
+  const hasInteractiveStyles =
+    interactiveStyles.hover ||
+    interactiveStyles.focus ||
+    interactiveStyles.active;
+
+  if (hasInteractiveStyles) {
+    return (
+      <NodeErrorBoundary key={index} componentType={node.type}>
+        <InteractiveWrapper
+          interactiveStyles={interactiveStyles}
+          baseStyles={hasStyles ? mergedStyles : {}}
+          tokens={tokens}
+        >
+          <Component {...activeProps}>{children}</Component>
+        </InteractiveWrapper>
+      </NodeErrorBoundary>
+    );
+  }
 
   return (
-    <Component
-      key={index}
-      {...activeProps}
-      {...(hasStyles ? { style: mergedStyles } : {})}
-    >
-      {children}
-    </Component>
+    <NodeErrorBoundary key={index} componentType={node.type}>
+      <Component
+        {...activeProps}
+        {...(hasStyles ? { style: mergedStyles } : {})}
+      >
+        {children}
+      </Component>
+    </NodeErrorBoundary>
   );
 }
 
 /**
- * Inner component that consumes tokens from context and renders the tree.
+ * Wrapper component that handles hover, focus, and active interactive states
+ * by applying style changes via event listeners.
  */
-function SchemaRendererInner({ schema }: SchemaRendererProps) {
-  const tokens = useTokens();
-  const breakpoint = useBreakpoint();
+function InteractiveWrapper({
+  children,
+  interactiveStyles,
+  baseStyles,
+  tokens,
+}: {
+  children: React.ReactNode;
+  interactiveStyles: StateResult["interactiveStyles"];
+  baseStyles: React.CSSProperties;
+  tokens: DesignTokens;
+}) {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [isActive, setIsActive] = useState(false);
+
+  // Memoize resolved interactive styles to avoid re-resolving on every render
+  const hoverResolved = useMemo(
+    () =>
+      interactiveStyles.hover
+        ? (resolveTokens(interactiveStyles.hover, tokens) as React.CSSProperties)
+        : {},
+    [interactiveStyles.hover, tokens]
+  );
+
+  const focusResolved = useMemo(
+    () =>
+      interactiveStyles.focus
+        ? (resolveTokens(interactiveStyles.focus, tokens) as React.CSSProperties)
+        : {},
+    [interactiveStyles.focus, tokens]
+  );
+
+  const activeResolved = useMemo(
+    () =>
+      interactiveStyles.active
+        ? (resolveTokens(interactiveStyles.active, tokens) as React.CSSProperties)
+        : {},
+    [interactiveStyles.active, tokens]
+  );
+
+  // Merge: base → hover → focus → active (active wins over all)
+  const computedStyles: React.CSSProperties = {
+    ...baseStyles,
+    ...(isHovered ? hoverResolved : {}),
+    ...(isFocused ? focusResolved : {}),
+    ...(isActive ? activeResolved : {}),
+    transition: "all 0.15s ease",
+  };
+
   return (
-    <div className="schema-renderer">
-      {renderNode(schema.root, tokens, breakpoint)}
+    <div
+      style={computedStyles}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => {
+        setIsHovered(false);
+        setIsActive(false);
+      }}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
+      onMouseDown={() => setIsActive(true)}
+      onMouseUp={() => setIsActive(false)}
+    >
+      {children}
     </div>
   );
 }
 
 /**
+ * Inner component that consumes tokens and breakpoint from context/hooks
+ * and renders the schema tree. Memoized to avoid unnecessary re-renders
+ * when parent re-renders without schema changes.
+ */
+const SchemaRendererInner = memo(function SchemaRendererInner({
+  schema,
+}: SchemaRendererProps) {
+  const tokens = useTokens();
+  const breakpoint = useBreakpoint();
+
+  return (
+    <div className="schema-renderer">
+      {renderNode(schema.root, tokens, breakpoint)}
+    </div>
+  );
+});
+
+/**
  * SchemaRenderer — the single entry point.
  * Pass a UISchema and it renders the full UI tree.
- * Wraps the tree in a TokenProvider using the schema's design tokens.
+ *
+ * Pipeline: TokenProvider → useBreakpoint → renderNode (recursive)
+ *   renderNode: State → Registry → Responsive → Layout → Tokens → Merge → ErrorBoundary → Render
  */
 export function SchemaRenderer({ schema }: SchemaRendererProps) {
   return (

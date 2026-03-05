@@ -1,4 +1,5 @@
 export { SchemaRenderer } from "./Renderer";
+export { NodeErrorBoundary } from "./ErrorBoundary";
 export { componentRegistry, registerComponent, getComponent } from "./registry";
 export { interpretLayout } from "./layout";
 export { resolveTokens, defaultTokens, TokenProvider, useTokens } from "./tokens";

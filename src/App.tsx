@@ -1,14 +1,11 @@
-import { useEffect } from "react";
 import { SchemaRenderer } from "./renderer";
 import { setupRegistry } from "./renderer/setup";
 import { sampleSchema } from "./schemas/sampleSchema";
 
-function App() {
-  // Register all components on mount
-  useEffect(() => {
-    setupRegistry();
-  }, []);
+// Register all components before any render
+setupRegistry();
 
+function App() {
   return (
     <div
       style={{

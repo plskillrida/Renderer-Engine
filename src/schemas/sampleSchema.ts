@@ -40,6 +40,8 @@ export const sampleSchema: UISchema = {
     props: { title: "Renderer Demo" },
     // Stack layout: vertical column with 16px gap
     layout: { type: "stack", gap: 16 },
+    // Token-based styles: "background" resolves from colors, "borderRadius" from borderRadius tokens
+    styles: { backgroundColor: "background", borderRadius: "lg", padding: "lg" },
     children: [
       {
         type: "Header",
@@ -47,12 +49,15 @@ export const sampleSchema: UISchema = {
           title: "Welcome to the Renderer",
           subtitle: "Schema → React Components → Real UI",
         },
+        // Token-based: backgroundColor uses "primary" token, borderRadius uses "md"
+        styles: { backgroundColor: "primary", color: "onPrimary", borderRadius: "md" },
       },
       {
         type: "Card",
         props: { title: "User Form", elevation: 2 },
         // Stack layout for form fields
         layout: { type: "stack", gap: 12 },
+        styles: { backgroundColor: "surface", padding: "md" },
         children: [
           {
             type: "Input",
@@ -89,10 +94,12 @@ export const sampleSchema: UISchema = {
         props: { title: "Feature Grid", elevation: 1 },
         // Grid layout: 3 columns with gap
         layout: { type: "grid", columns: 3, gap: 16 },
+        styles: { padding: "md" },
         children: [
           {
             type: "Card",
             props: { title: "Feature 1", elevation: 2 },
+            styles: { backgroundColor: "surface", boxShadow: "md" },
             children: [
               { type: "Button", props: { label: "Learn More", variant: "text" } },
             ],
@@ -100,6 +107,7 @@ export const sampleSchema: UISchema = {
           {
             type: "Card",
             props: { title: "Feature 2", elevation: 2 },
+            styles: { backgroundColor: "surface", boxShadow: "md" },
             children: [
               { type: "Button", props: { label: "Learn More", variant: "text" } },
             ],
@@ -107,6 +115,7 @@ export const sampleSchema: UISchema = {
           {
             type: "Card",
             props: { title: "Feature 3", elevation: 2 },
+            styles: { backgroundColor: "surface", boxShadow: "md" },
             children: [
               { type: "Button", props: { label: "Learn More", variant: "text" } },
             ],

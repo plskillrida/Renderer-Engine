@@ -72,10 +72,13 @@ export const sampleSchema: UISchema = {
             },
           },
           {
-            // Flex row for buttons side by side
+            // Flex row for buttons side by side — stacks on mobile
             type: "Card",
             props: { elevation: 0 },
             layout: { type: "flex", direction: "row", gap: 12, justify: "flex-end" },
+            responsive: {
+              mobile: { layout: { type: "flex", direction: "column", gap: 8 } },
+            },
             children: [
               {
                 type: "Button",
@@ -92,9 +95,13 @@ export const sampleSchema: UISchema = {
       {
         type: "Card",
         props: { title: "Feature Grid", elevation: 1 },
-        // Grid layout: 3 columns with gap
+        // Grid layout: 3 columns on desktop, responsive down
         layout: { type: "grid", columns: 3, gap: 16 },
         styles: { padding: "md" },
+        responsive: {
+          mobile: { layout: { type: "grid", columns: 1, gap: 12 } },
+          tablet: { layout: { type: "grid", columns: 2, gap: 16 } },
+        },
         children: [
           {
             type: "Card",

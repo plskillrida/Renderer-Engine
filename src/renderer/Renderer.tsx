@@ -5,8 +5,11 @@ import { getComponent } from "./registry";
 import { interpretLayout } from "./layout";
 import { resolveTokens } from "./tokens";
 import { TokenProvider, useTokens } from "./tokens/TokenProvider";
+import { useBreakpoint } from "./responsive";
+import { resolveResponsive } from "./responsive";
 import { applyState } from "./state";
 import type { DesignTokens, SchemaNode, UISchema } from "./types";
+import type { Breakpoint } from "./responsive";
 
 interface SchemaRendererProps {
   schema: UISchema;
@@ -19,6 +22,7 @@ interface SchemaRendererProps {
 function renderNode(
   node: SchemaNode,
   tokens: DesignTokens,
+  breakpoint: Breakpoint,
   index: number = 0
 ): React.ReactNode {
   // 1. State handling — check if component should render
@@ -47,30 +51,47 @@ function renderNode(
     );
   }
 
-  // 3. Layout interpretation — convert layout schema → CSS styles
-  const layoutStyles = interpretLayout(node.layout);
+  // 3. Responsive resolver — pick overrides for current breakpoint
+  const responsiveOverrides = resolveResponsive(node.responsive, breakpoint);
 
-  // 4. Token resolution — resolve abstract token names → real CSS values
-  const resolvedStyles = resolveTokens(node.styles, tokens);
+  // 4. Layout interpretation — use responsive layout if available, else node's layout
+  const activeLayout = responsiveOverrides.layout || node.layout;
+  const layoutStyles = interpretLayout(activeLayout);
 
-  // 5. Merge layout styles with resolved token styles
+  // 5. Token resolution — merge responsive styles over node styles, then resolve tokens
+  const activeStyles = {
+    ...node.styles,
+    ...responsiveOverrides.styles,
+  };
+  const resolvedStyles = resolveTokens(
+    Object.keys(activeStyles).length > 0 ? activeStyles : undefined,
+    tokens
+  );
+
+  // 6. Merge layout styles with resolved token styles
   const mergedStyles: React.CSSProperties = {
     ...layoutStyles,
     ...(resolvedStyles as React.CSSProperties),
   };
 
-  // 6. Render children recursively
+  // 7. Merge responsive props over node props
+  const activeProps = {
+    ...(node.props || {}),
+    ...responsiveOverrides.props,
+  };
+
+  // 8. Render children recursively
   const children = node.children?.map((child, i) =>
-    renderNode(child, tokens, i)
+    renderNode(child, tokens, breakpoint, i)
   );
 
-  // 7. Render the component with its props and merged styles
+  // 9. Render the component with its props and merged styles
   const hasStyles = Object.keys(mergedStyles).length > 0;
 
   return (
     <Component
       key={index}
-      {...(node.props || {})}
+      {...activeProps}
       {...(hasStyles ? { style: mergedStyles } : {})}
     >
       {children}
@@ -83,8 +104,11 @@ function renderNode(
  */
 function SchemaRendererInner({ schema }: SchemaRendererProps) {
   const tokens = useTokens();
+  const breakpoint = useBreakpoint();
   return (
-    <div className="schema-renderer">{renderNode(schema.root, tokens)}</div>
+    <div className="schema-renderer">
+      {renderNode(schema.root, tokens, breakpoint)}
+    </div>
   );
 }
 
